@@ -1,4 +1,4 @@
-# Rattle-practice
+# RattleFun
 
 这是 `preview-1` 的 Rattle 学习仓库。Docker 发布的 CLI 使用 Rattle 原生 crate 和显式 AnTT 证明；仓库另保留一个普通 Rust 方言版本作为行为参考。
 
@@ -48,7 +48,7 @@ fn half(even: u8) -> u8 {
 
 | 项目 | 值 |
 |---|---|
-| 镜像 | `ghcr.io/preview-1/rattle-practice-2` |
+| 镜像 | `ghcr.io/preview-1/rattlefun` |
 | 标签 | `latest`（默认分支最新）、`vX.Y.Z`（tag）、`sha-<commit>`（可复现） |
 | 架构 | **只有 `linux/amd64`**。Rattle 编译器只有 x86-64 版本（需要 AVX2），无法产出 arm64 产物 |
 | 基础镜像 | `scratch`（空镜像，无 shell、无包管理器） |
@@ -65,7 +65,7 @@ fn half(even: u8) -> u8 {
 
 ### 1. 关于 GHCR 登录（当前不需要）
 
-`ghcr.io/preview-1/rattle-practice-2` 目前是 **public** 包，`docker pull` 和 `docker run` 都能匿名执行，不需要登录。
+`ghcr.io/preview-1/rattlefun` 目前是 **public** 包，`docker pull` 和 `docker run` 都能匿名执行，不需要登录。
 
 只有在下面两种情况才需要登录：fork 后用自己的账号重新推送（GitHub 新建的包默认是 **private**），或者把这个包的可见性改回 private。
 
@@ -79,10 +79,10 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u preview-1 --password-stdin
 ### 2. 拉取并运行
 
 ```bash
-docker pull ghcr.io/preview-1/rattle-practice-2:latest
+docker pull ghcr.io/preview-1/rattlefun:latest
 
 # 必须加 -i：程序从标准输入读取
-printf '8\n' | docker run --rm -i ghcr.io/preview-1/rattle-practice-2:latest
+printf '8\n' | docker run --rm -i ghcr.io/preview-1/rattlefun:latest
 ```
 
 输出：
@@ -94,31 +94,31 @@ half(8) = 4
 其它输入：
 
 ```bash
-printf '7\n'   | docker run --rm -i ghcr.io/preview-1/rattle-practice-2:latest   # half(7) = 3
-printf '255\n' | docker run --rm -i ghcr.io/preview-1/rattle-practice-2:latest   # half(255) = 127
+printf '7\n'   | docker run --rm -i ghcr.io/preview-1/rattlefun:latest   # half(7) = 3
+printf '255\n' | docker run --rm -i ghcr.io/preview-1/rattlefun:latest   # half(255) = 127
 ```
 
-非法输入会让程序 panic，退出码为 `132`（这个镜像是 Rattle 编出来的，panic 以 `SIGILL` 结束，即 `128 + 4`；同一份源码用 `rustc` 编出来的 `Rattle-practice` 镜像是 `101`）：
+非法输入会让程序 panic，退出码为 `132`（这个镜像是 Rattle 编出来的，panic 以 `SIGILL` 结束，即 `128 + 4`；同一份源码用 `rustc` 编出来的 `preview-1/Rattle-practice` 镜像是 `101`）：
 
 ```bash
-printf 'not-a-number\n' | docker run --rm -i ghcr.io/preview-1/rattle-practice-2:latest
+printf 'not-a-number\n' | docker run --rm -i ghcr.io/preview-1/rattlefun:latest
 echo "exit=$?"   # exit=132
 
 # 不加 -i 时容器的 stdin 是 /dev/null，读到空串，同样 panic（exit=132）
-docker run --rm ghcr.io/preview-1/rattle-practice-2:latest
+docker run --rm ghcr.io/preview-1/rattlefun:latest
 ```
 
 在 Apple Silicon 或其它 arm64 机器上，Docker 会用模拟运行这个 amd64 镜像，命令完全相同，只是多一层转译：
 
 ```bash
-docker run --rm --platform linux/amd64 -i ghcr.io/preview-1/rattle-practice-2:latest
+docker run --rm --platform linux/amd64 -i ghcr.io/preview-1/rattlefun:latest
 ```
 
 镜像没有该程序的参数、环境变量和挂载目录，所以 `docker run` 不需要 `-e`、`-v`、`-p`。需要从文件喂输入时用 shell 重定向即可：
 
 ```bash
 echo 42 > input.txt
-docker run --rm -i ghcr.io/preview-1/rattle-practice-2:latest < input.txt   # half(42) = 21
+docker run --rm -i ghcr.io/preview-1/rattlefun:latest < input.txt   # half(42) = 21
 ```
 
 ### 3. 查看日志与停止容器
@@ -126,17 +126,17 @@ docker run --rm -i ghcr.io/preview-1/rattle-practice-2:latest < input.txt   # ha
 这是一次性批处理程序，读完一行就退出，正常用法是 `--rm` + 管道，容器会自己结束。要保留容器排查时：
 
 ```bash
-docker run -d -i --name rattle-b ghcr.io/preview-1/rattle-practice-2:latest
+docker run -d -i --name rattlefun ghcr.io/preview-1/rattlefun:latest
 
-echo 8 | docker attach rattle-b     # 送入输入，程序打印后退出
+echo 8 | docker attach rattlefun     # 送入输入，程序打印后退出
 
-docker logs rattle-b                # 查看标准输出
-docker logs -f rattle-b             # 持续跟随
-docker stop rattle-b                # 停止
-docker rm rattle-b                  # 删除容器
+docker logs rattlefun                # 查看标准输出
+docker logs -f rattlefun             # 持续跟随
+docker stop rattlefun                # 停止
+docker rm rattlefun                  # 删除容器
 ```
 
-注意：`scratch` 镜像里没有 shell，`docker exec -it rattle-b sh` 之类命令会失败——镜像只包含那一个静态二进制。
+注意：`scratch` 镜像里没有 shell，`docker exec -it rattlefun sh` 之类命令会失败——镜像只包含那一个静态二进制。
 
 ### 4. 与 Rattle-practice 一起运行（可选）
 
@@ -146,13 +146,13 @@ docker rm rattle-b                  # 删除容器
 
 ```yaml
 services:
-  rattle-a:
+  rattle-practice:
     image: ghcr.io/preview-1/rattle-practice:latest
     stdin_open: true
     profiles: ["tools"]
 
-  rattle-b:
-    image: ghcr.io/preview-1/rattle-practice-2:latest
+  rattlefun:
+    image: ghcr.io/preview-1/rattlefun:latest
     platform: linux/amd64      # Rattle 产物只有 x86-64
     stdin_open: true
     profiles: ["tools"]
@@ -160,8 +160,8 @@ services:
 
 ```bash
 # -T 关闭 TTY 分配，否则管道输入会被 compose 拒绝
-printf '8\n'   | docker compose run --rm -T rattle-a
-printf '255\n' | docker compose run --rm -T rattle-b
+printf '8\n'   | docker compose run --rm -T rattle-practice
+printf '255\n' | docker compose run --rm -T rattlefun
 
 docker compose logs -f        # 查看日志
 docker compose down           # 停止并清理
@@ -172,8 +172,8 @@ docker compose down           # 停止并清理
 ### 5. 自己构建
 
 ```bash
-docker build -t rattle-practice-2:local .
-printf '8\n' | docker run --rm -i rattle-practice-2:local
+docker build -t rattlefun:local .
+printf '8\n' | docker run --rm -i rattlefun:local
 ```
 
 构建阶段需要完整 Rattle 镜像（数 GB）；最终镜像仍是 `scratch`，只包含 CLI 二进制。`verified/rejected/` 被 `.dockerignore` 排除，不参与生产构建。
