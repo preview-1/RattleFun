@@ -48,6 +48,7 @@ jobs:
 
       # 通过与 Docker 镜像相同的已证明 crate，检查原有 stdin CLI 行为。
       - name: Run the proved CLI and check its output
+        shell: bash
         run: |
           set -euo pipefail
           check() {
