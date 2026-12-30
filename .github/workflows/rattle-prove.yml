@@ -2,16 +2,16 @@ name: Rattle proof check
 
 # 只检查 verified/ 这个 crate 的合约与证明，不影响 src/main.rs 的 rustc 冒烟测试。
 # 使用非官方、按 digest 固定的 full 镜像，含完整证明工具链。
+#
+# 这里刻意不加 paths 过滤：证明状态必须是「当前 HEAD 的结论」。之前只对 verified/**
+# 触发，导致改 Dockerfile、src/main.rs 或 README 时都不重跑，页面上长期显示旧提交的
+# 结果，看上去像仓库一直是红的。代价是每次 push 多跑一个约 1~2 分钟的作业。
 
 on:
   push:
-    paths:
-      - "verified/**"
-      - ".github/workflows/rattle-prove.yml"
+    branches: [main]
   pull_request:
-    paths:
-      - "verified/**"
-      - ".github/workflows/rattle-prove.yml"
+    branches: [main]
   workflow_dispatch:
 
 permissions:
